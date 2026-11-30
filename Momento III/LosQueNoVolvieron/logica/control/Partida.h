@@ -18,8 +18,8 @@ class Partida
 public:
     static bool guardar(const Juego &juego, const QString &ruta);
     // Deja a 'juego' en el nivel guardado y con la memoria de las animas.
-    // Devuelve false (y no toca el juego) si el archivo no existe o esta danado.
-    static bool cargar(Juego &juego, const QString &ruta);
+    // Lanza ErrorPartida (y no toca el juego) si el archivo no existe o esta danado.
+    static void cargar(Juego &juego, const QString &ruta);
 
     static bool existe(const QString &ruta);
     static bool borrar(const QString &ruta);

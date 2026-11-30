@@ -8,6 +8,7 @@
 #include "Sonidos.h"
 #include "control/Juego.h"
 #include "control/Partida.h"
+#include "control/ErrorJuego.h"
 #include "niveles/NivelSelva.h"
 #include "niveles/NivelRio.h"
 
@@ -136,7 +137,11 @@ void VentanaPrincipal::nuevaPartida()
 
 void VentanaPrincipal::continuarPartida()
 {
-    if (!Partida::cargar(*juego, rutaPartida)) {
+    try {
+        Partida::cargar(*juego, rutaPartida);
+    } catch (const ErrorPartida &e) {
+        // El archivo no sirve: se avisa, se ocultan "Continuar" y el juego sigue en el menu
+        qWarning("%s", e.what());
         escenaMenu->setHayPartida(false);
         escenaMenu->mostrarAviso("No se pudo leer la partida guardada");
         return;

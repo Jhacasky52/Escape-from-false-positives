@@ -1,6 +1,7 @@
 #include "Partida.h"
 #include "Juego.h"
 #include "agente/Aprendizaje.h"
+#include "ErrorJuego.h"
 
 #include <QFile>
 #include <QDir>
@@ -43,41 +44,44 @@ bool Partida::guardar(const Juego &juego, const QString &ruta)
     return true;
 }
 
-bool Partida::cargar(Juego &juego, const QString &ruta)
+void Partida::cargar(Juego &juego, const QString &ruta)
 {
     QFile archivo(ruta);
     if (!archivo.open(QIODevice::ReadOnly))
-        return false;
+        throw ErrorPartida("no se pudo abrir " + ruta);
     QJsonParseError error;
     QJsonDocument doc = QJsonDocument::fromJson(archivo.readAll(), &error);
-    if (error.error != QJsonParseError::NoError || !doc.isObject())
-        return false;
+    if (error.error != QJsonParseError::NoError)
+        throw ErrorPartida("el archivo no es JSON valido (" + error.errorString() + ")");
+    if (!doc.isObject())
+        throw ErrorPartida("el archivo no tiene el formato de una partida");
 
-    // Se valida todo antes de tocar el juego
+    // Se valida todo antes de tocar el juego: si algo falla se lanza la excepcion
+    // y 'juego' queda exactamente como estaba
     QJsonObject raiz = doc.object();
     if (raiz["version"].toInt(-1) != VERSION)
-        return false;
+        throw ErrorPartida("version no soportada");
     int nivel = raiz["nivel"].toInt(-1);
     if (nivel < 0 || nivel >= juego.numeroNiveles())
-        return false;
+        throw ErrorPartida(QString("el nivel %1 no existe").arg(nivel));
     QJsonObject animas = raiz["animas"].toObject();
     // Las partidas guardadas antes de la dificultad no tienen el campo: Normal
     int dificultad = raiz["dificultad"].toInt(static_cast<int>(NivelDificultad::NORMAL));
     if (dificultad < 0 || dificultad > static_cast<int>(NivelDificultad::DIFICIL))
-        return false;
+        throw ErrorPartida(QString("dificultad invalida (%1)").arg(dificultad));
 
     QMap<QPoint, double> peligro;
     for (const QJsonValue &v : animas["peligro"].toArray()) {
         QJsonArray a = v.toArray();
         if (a.size() != 3)
-            return false;
+            throw ErrorPartida("mapa de peligro de las animas mal formado");
         peligro[QPoint(a[0].toInt(), a[1].toInt())] = a[2].toDouble();
     }
     QVector<QPoint> capturas;
     for (const QJsonValue &v : animas["capturas"].toArray()) {
         QJsonArray a = v.toArray();
         if (a.size() != 2)
-            return false;
+            throw ErrorPartida("lista de capturas mal formada");
         capturas.append(QPoint(a[0].toInt(), a[1].toInt()));
     }
 
@@ -88,7 +92,6 @@ bool Partida::cargar(Juego &juego, const QString &ruta)
     mem->setTasaObediencia(animas["obediencia"].toDouble(1.0));
     juego.setDificultad(static_cast<NivelDificultad>(dificultad));
     juego.iniciarEn(nivel);
-    return true;
 }
 
 bool Partida::existe(const QString &ruta)

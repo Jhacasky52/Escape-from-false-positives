@@ -1,0 +1,71 @@
+@startuml
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontSize 14
+skinparam packageStyle rectangle
+hide empty members
+title Los que no volvieron - Diagrama de clases (resumen para la sustentación)
+
+package "Capa gráfica (Qt)" #EEF3FA {
+  class VentanaPrincipal <<QMainWindow>>
+  abstract class EscenaJuego <<QGraphicsScene>> {
+    bucle de juego 60 Hz
+  }
+  class "EscenaMenu / Intro / Final" as EscenasHistoria
+  class EscenaNivelSelva
+  class EscenaNivelRio
+  class Sonidos <<QObject>>
+}
+
+package "Capa lógica" {
+  class Juego
+  class Dificultad <<4 ejes>>
+  class Partida <<JSON>>
+  abstract class Nivel
+  class NivelSelva
+  class NivelRio
+  abstract class Entidad
+  abstract class Personaje
+  class Carlos
+  class Soldado
+  class "Piedra / Tronco / Linterna" as Objetos
+  abstract class Rasgo
+  class "Miedoso / ConocedorDelMonte" as Rasgos
+  abstract class ModeloFisico
+  class "Parabólico / Pendular\nFluido / Oscilatorio" as Fisicas
+  class Anima <<agente>>
+  class AnimaRamon
+  class "Percepción → Razonamiento\n→ Acción → Aprendizaje" as Ciclo
+  class ErrorJuego <<std::runtime_error>>
+}
+
+VentanaPrincipal *-- Juego
+VentanaPrincipal *-- EscenaJuego
+VentanaPrincipal *-- Sonidos
+EscenaJuego <|-- EscenasHistoria
+EscenaJuego <|-- EscenaNivelSelva
+EscenaJuego <|-- EscenaNivelRio
+EscenaNivelSelva o-- NivelSelva : lee
+EscenaNivelRio o-- NivelRio : lee
+
+Juego *-- "2" Nivel
+Juego *-- Dificultad
+Partida ..> Juego
+Partida ..> ErrorJuego : lanza
+Nivel <|-- NivelSelva
+Nivel <|-- NivelRio
+Nivel *-- Carlos
+Nivel *-- Soldado
+Nivel *-- Anima
+Entidad <|-- Personaje
+Entidad <|-- Objetos
+Personaje <|-- Carlos
+Personaje <|-- Soldado
+Carlos o-- Rasgo
+Rasgo <|-- Rasgos
+ModeloFisico <|-- Fisicas
+Objetos *-- Fisicas
+Anima <|-- AnimaRamon
+Anima *-- Ciclo
+@enduml

@@ -59,6 +59,21 @@ soldado busca adelante de donde lo vio.
   pasos, chapoteo al nadar, retumbo cuando empieza la creciente, golpe al ser atrapado, campana de Ramón
   y los latidos. Los `.wav` se generaron por código y están en `recursos/sonidos/`.
 
+### Excepciones
+
+Los errores que solo se conocen al ejecutar se manejan con una jerarquía propia de excepciones
+(`logica/control/ErrorJuego.h`), que hereda de `std::runtime_error`:
+
+| Clase | Cuándo se lanza | Quién la atrapa |
+| --- | --- | --- |
+| `ErrorJuego` | base común (cualquier error del juego) | `main.cpp`: muestra el motivo en una ventana y cierra |
+| `ErrorPartida` | `Partida::cargar`: archivo inexistente, JSON dañado, versión, nivel o dificultad inválidos | `VentanaPrincipal::continuarPartida`: avisa en el menú y oculta "Continuar" |
+| `ErrorRecurso` | `NivelSelva::leerMapa`: el mapa no existe, está vacío o no tiene rutas de patrulla | `main.cpp` |
+
+`main.cpp` también atrapa `std::bad_alloc` (sin memoria al crear el juego). La partida se valida
+completa antes de tocar el juego, así que si se lanza la excepción el juego queda como estaba.
+`pruebas_partida` comprueba que se lanzan y que llevan el motivo.
+
 ### Niveles
 
 Al elegir Nueva partida empieza el **nivel 1, la selva**: es de noche, la cámara sigue a Carlos y
