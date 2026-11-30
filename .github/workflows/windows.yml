@@ -1,0 +1,50 @@
+name: Ejecutable Windows
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: 'win64_msvc2022_64'
+          modules: 'qtmultimedia'
+          cache: true
+
+      - name: Compilar
+        shell: pwsh
+        run: |
+          cmake -S "Momento III/LosQueNoVolvieron" -B build -G "Visual Studio 17 2022" -A x64
+          cmake --build build --config Release --target LosQueNoVolvieron
+
+      - name: Empaquetar
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force LosQueNoVolvieron | Out-Null
+          Copy-Item build/Release/LosQueNoVolvieron.exe LosQueNoVolvieron/
+          windeployqt --release --no-translations LosQueNoVolvieron/LosQueNoVolvieron.exe
+          Compress-Archive -Path LosQueNoVolvieron -DestinationPath LosQueNoVolvieron_Windows.zip
+
+      - name: Subir artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: LosQueNoVolvieron_Windows
+          path: LosQueNoVolvieron
+
+      - name: Publicar release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows-v${{ github.run_number }}
+          name: Los que no volvieron (Windows)
+          target_commitish: ${{ github.sha }}
+          files: LosQueNoVolvieron_Windows.zip
