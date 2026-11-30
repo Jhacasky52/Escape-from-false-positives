@@ -1,0 +1,455 @@
+@startuml
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontSize 12
+skinparam packageStyle rectangle
+title Los que no volvieron - Diagrama de clases final (capa lógica + capa gráfica Qt)
+
+package "Control del juego" {
+  class Juego {
+    - niveles : QVector<Nivel*>
+    - indiceNivel : int
+    - estado : EstadoJuego
+    - memoriaAnimas : Aprendizaje*
+    - dificultad : Dificultad
+    + agregarNivel(nivel : Nivel*) : void
+    + iniciar() : void
+    + iniciarEn(indice : int) : void
+    + nuevaPartida() : void
+    + setDificultad(n : NivelDificultad) : void
+    + actualizar(dt : double) : void
+    + pasarAlSiguienteNivel() : void
+    + reiniciarNivel() : void
+    + nivelActual() : Nivel*
+  }
+  enum EstadoJuego {
+    JUGANDO
+    PAUSADO
+    NIVEL_SUPERADO
+    CAPTURADO
+    FINAL
+  }
+  class Dificultad <<struct>> {
+    + nivel : NivelDificultad
+    + tiempoParaDescubrir : double
+    + factorOido : double
+    + tiempoParaRendirse : double
+    + radioAviso : double
+    + busquedaPredictiva : bool
+    + revisaEscondites : bool
+    + radioPercepcionAnimas : double
+    + umbralAdvertencia : double
+    + brilloMaximoAnimas : double
+    + periodoRamon : double
+    + umbralPanico : double
+    + tiempoMaxEscondido : double
+    + {static} crear(n : NivelDificultad) : Dificultad
+    + {static} nombre(n : NivelDificultad) : QString
+  }
+  enum NivelDificultad {
+    FACIL
+    NORMAL
+    DIFICIL
+  }
+  class Partida {
+    + {static} guardar(juego : Juego, ruta : QString) : bool
+    + {static} cargar(juego : Juego, ruta : QString) : void
+    + {static} existe(ruta : QString) : bool
+    + {static} borrar(ruta : QString) : bool
+    + {static} rutaPorDefecto() : QString
+  }
+}
+
+package "Excepciones" {
+  class "std::runtime_error" as RuntimeError
+  class ErrorJuego {
+    + ErrorJuego(mensaje : QString)
+  }
+  class ErrorPartida {
+    + ErrorPartida(mensaje : QString)
+  }
+  class ErrorRecurso {
+    + ErrorRecurso(recurso : QString, mensaje : QString)
+  }
+}
+
+package "Capa gráfica (Qt)" #EEF3FA {
+  class QMainWindow <<Qt>>
+  class QGraphicsScene <<Qt>>
+  class QObject <<Qt>>
+  class VentanaPrincipal {
+    - vista : QGraphicsView*
+    - juego : Juego*
+    - sonidos : Sonidos*
+    - rutaPartida : QString
+    - escenaActual : EscenaJuego*
+    - mostrarEscena(e : EscenaJuego*) : void
+    - nuevaPartida() : void
+    - continuarPartida() : void
+    - guardarPartida() : void
+    - siguienteNivel() : void
+    - irAlMenu() : void
+  }
+  abstract class EscenaJuego {
+    - temporizador : QTimer
+    - acumulador : double
+    - teclas : QSet<int>
+    # sonidos : Sonidos*
+    + {static} DT : double = 1/60
+    + iniciarBucle() : void
+    + mostrarAviso(texto : QString) : void
+    # {abstract} actualizarLogica(dt : double) : void
+    # {abstract} actualizarVista() : void
+    # teclaPulsada(tecla : int) : void
+    .. señales ..
+    siguienteNivel() / guardarPartida() / volverAlMenu()
+  }
+  class EscenaMenu {
+    - seleccion : int
+    - hayPartida : bool
+    - dificultad : NivelDificultad
+    .. señales ..
+    nuevaPartida() / continuarPartida() / dificultadCambiada(d)
+  }
+  class EscenaIntro {
+    - tiempo : double
+    - luciernagas : QVector<QPointF>
+  }
+  class EscenaNivelSelva {
+    - juego : Juego*
+    - nivel : NivelSelva*
+    - itemCarlos : QGraphicsPixmapItem*
+    - itemsSoldados : QVector<QGraphicsPixmapItem*>
+    - itemsAnimas : QVector<QGraphicsPixmapItem*>
+    - oscuridad : QGraphicsRectItem*
+    - modoDepuracion : bool
+    + reconstruir() : void
+  }
+  class EscenaNivelRio {
+    - juego : Juego*
+    - nivel : NivelRio*
+    - spFondo : QPixmap[3]
+    - itemsTroncos : QVector<QGraphicsPixmapItem*>
+    - agua : QGraphicsRectItem*
+    + reconstruir() : void
+  }
+  class EscenaFinal {
+    - tiempo : double
+    - edificios : QVector<QRectF>
+  }
+  class EscenaPruebaFisica {
+    - tiro : MovimientoParabolico*
+    - pendulo : MovimientoPendular*
+    - fluido : MovimientoFluido*
+    - oleaje : MovimientoOscilatorio*
+  }
+  class Sonidos {
+    - efectos : QMap<QString, QSoundEffect*>
+    - ambienteActual : QString
+    + reproducir(nombre : QString, volumen : double) : void
+    + ambiente(nombre : QString, volumen : double) : void
+  }
+}
+
+package "Niveles" {
+  abstract class Nivel {
+    # carlos : Carlos*
+    # soldados : QList<Soldado*>
+    # animas : QList<Anima*>
+    # meta : QRectF
+    + {abstract} actualizar(dt : double) : void
+    + {abstract} cargar() : void
+    + haGanado() : bool
+    + haPerdido() : bool
+    + reiniciar() : void
+  }
+  class NivelSelva {
+    - vegetacion : QVector<QRectF>
+    - escondites : QVector<QRectF>
+    - piedras : QList<Piedra*>
+    - desplazamientoCamara : QPointF
+    + actualizar(dt : double) : void
+    + cargar() : void
+    + carlosEnVegetacion() : bool
+  }
+  class NivelRio {
+    - nivelAgua : double
+    - velocidadCorriente : double
+    - tiempoCreciente : double
+    - intervaloCreciente : double
+    - rocas : QVector<QRectF>
+    - troncos : QList<Tronco*>
+    + actualizar(dt : double) : void
+    + cargar() : void
+    + provocarCreciente() : void
+    + tiempoRestanteCreciente() : double
+  }
+}
+
+package "Entidades" {
+  abstract class Entidad {
+    # posicion : QPointF
+    # velocidad : QPointF
+    # tamano : QSizeF
+    + {abstract} actualizar(dt : double) : void
+    + colisionaCon(otra : Entidad*) : bool
+    + getPosicion() : QPointF
+  }
+  abstract class Personaje {
+    # velocidadBase : double
+    # vivo : bool
+    + mover(direccion : QPointF, dt : double) : void
+  }
+  class Carlos {
+    - panico : double
+    - ruido : double
+    - aire : double
+    - escondido : bool
+    - enAgua : bool
+    - corriendo : bool
+    - rasgos : QList<Rasgo*>
+    - fisicaAgua : MovimientoFluido*
+    + actualizar(dt : double) : void
+    + correr(activo : bool) : void
+    + lanzarPiedra(angulo : double, fuerza : double) : Piedra*
+    + esconderse() : void
+    + sumergirse() : void
+    + aumentarPanico(cantidad : double) : void
+    + calmar(cantidad : double) : void
+    + ritmoLatidos() : double
+  }
+  enum EstadoSoldado {
+    PATRULLANDO
+    INVESTIGANDO
+    PERSIGUIENDO
+  }
+  class Soldado {
+    - ruta : QVector<QPointF>
+    - indiceRuta : int
+    - estado : EstadoSoldado
+    - linterna : Linterna*
+    - puntoSospechoso : QPointF
+    + actualizar(dt : double) : void
+    + detecta(carlos : Carlos*) : bool
+    + escucharRuido(origen : QPointF, intensidad : double) : void
+  }
+  class Linterna {
+    - alcance : double
+    - apertura : double
+    - pendulo : MovimientoPendular*
+    + actualizar(dt : double) : void
+    + ilumina(punto : QPointF) : bool
+  }
+  class Piedra {
+    - altura : double
+    - activa : bool
+    - fisica : MovimientoParabolico*
+    + actualizar(dt : double) : void
+    + cayo() : bool
+  }
+  class Tronco {
+    - fisica : MovimientoOscilatorio*
+    - velocidadArrastre : double
+    + actualizar(dt : double) : void
+  }
+}
+
+package "Rasgos del protagonista" {
+  abstract class Rasgo {
+    # nombre : QString
+    + {abstract} aplicar(carlos : Carlos*, nivel : Nivel*) : void
+  }
+  class ConocedorDelMonte {
+    - factorVisibilidad : double
+    - tiempoMaxEscondido : double
+    - bonoVelocidadTrocha : double
+    + aplicar(carlos : Carlos*, nivel : Nivel*) : void
+  }
+  class Miedoso {
+    - umbralPanico : double
+    - distanciaMiedo : double
+    - amplitudTemblor : double
+    + aplicar(carlos : Carlos*, nivel : Nivel*) : void
+  }
+}
+
+package "Física" {
+  abstract class ModeloFisico {
+    # tiempo : double
+    + {abstract} paso(dt : double) : QPointF
+    + reiniciar() : void
+  }
+  class MovimientoParabolico {
+    - v0 : double
+    - angulo : double
+    - g : double
+    + paso(dt : double) : QPointF
+  }
+  class MovimientoPendular {
+    - anguloMax : double
+    - longitud : double
+    - g : double
+    + paso(dt : double) : QPointF
+    + anguloActual() : double
+  }
+  class MovimientoFluido {
+    - masa : double
+    - k : double
+    - b : double
+    - velocidadRio : double
+    + paso(dt : double) : QPointF
+    + setFuerzaExterna(f : QPointF) : void
+    + setVelocidadRio(v : double) : void
+  }
+  class MovimientoOscilatorio {
+    - amplitud : double
+    - omega : double
+    - fase : double
+    + paso(dt : double) : QPointF
+    + setAmplitud(a : double) : void
+  }
+}
+
+package "Agente inteligente (ánimas)" {
+  class Anima {
+    - posicion : QPointF
+    - color : QColor
+    - brillo : double
+    - vaiven : MovimientoOscilatorio*
+    - percepcion : Percepcion*
+    - razonamiento : Razonamiento*
+    - accion : Accion*
+    - aprendizaje : Aprendizaje*
+    + actualizar(dt : double, nivel : Nivel*) : void
+  }
+  class AnimaRamon {
+    - visible : bool
+    - apareceAlFinal : bool
+    + actualizar(dt : double, nivel : Nivel*) : void
+    + reencuentro() : void
+  }
+  class Percepcion <<1. Percepción>> {
+    - radio : double
+    + percibir(nivel : Nivel*, origen : QPointF) : Estimulo
+  }
+  class Estimulo <<struct>> {
+    + posSoldados : QVector<QPointF>
+    + zonasIluminadas : QVector<QPointF>
+    + posCarlos : QPointF
+    + ruidoCarlos : double
+    + panicoCarlos : double
+    + corriente : double
+    + tiempoCreciente : double
+  }
+  class Razonamiento <<2. Razonamiento>> {
+    - pesos : QMap<QString, double>
+    + decidir(e : Estimulo, mem : Aprendizaje*) : Decision
+    - evaluarRiesgo(celda : QPoint, e : Estimulo, mem : Aprendizaje*) : double
+  }
+  class Decision <<struct>> {
+    + tipo : TipoDecision
+    + destino : QPointF
+    + urgencia : double
+  }
+  enum TipoDecision {
+    GUIAR
+    ADVERTIR
+    OCULTARSE
+    CALMAR
+  }
+  class Accion <<3. Acción>> {
+    + ejecutar(d : Decision, anima : Anima*, carlos : Carlos*) : void
+  }
+  class Aprendizaje <<4. Aprendizaje>> {
+    - mapaPeligro : QMap<QPoint, double>
+    - capturas : QVector<QPoint>
+    - historial : QQueue<Decision>
+    - tasaObediencia : double
+    + registrarCaptura(zona : QPoint) : void
+    + registrarAvistamiento(zona : QPoint) : void
+    + registrarRespuesta(d : Decision, siguioGuia : bool) : void
+    + peligroAprendido(zona : QPoint) : double
+    + insistencia() : double
+  }
+}
+
+Juego *-- "2..*" Nivel
+Juego --> EstadoJuego
+Juego *-- "1" Aprendizaje : memoria compartida\n(persiste al reiniciar)
+
+Nivel <|-- NivelSelva
+Nivel <|-- NivelRio
+Nivel *-- "1" Carlos
+Nivel *-- "*" Soldado
+Nivel *-- "*" Anima
+NivelSelva *-- "*" Piedra
+NivelRio *-- "*" Tronco
+
+Entidad <|-- Personaje
+Entidad <|-- Piedra
+Entidad <|-- Tronco
+Personaje <|-- Carlos
+Personaje <|-- Soldado
+
+Soldado *-- "1" Linterna
+Soldado --> EstadoSoldado
+Carlos o-- "2..*" Rasgo
+Rasgo <|-- ConocedorDelMonte
+Rasgo <|-- Miedoso
+
+ModeloFisico <|-- MovimientoParabolico
+ModeloFisico <|-- MovimientoPendular
+ModeloFisico <|-- MovimientoFluido
+ModeloFisico <|-- MovimientoOscilatorio
+Piedra *-- MovimientoParabolico
+Linterna *-- MovimientoPendular
+Carlos *-- MovimientoFluido
+Tronco *-- MovimientoOscilatorio
+Anima *-- MovimientoOscilatorio
+
+Anima <|-- AnimaRamon
+Anima *-- "1" Percepcion
+Anima *-- "1" Razonamiento
+Anima *-- "1" Accion
+Anima o-- "1" Aprendizaje
+Percepcion ..> Estimulo : crea
+Razonamiento ..> Estimulo : usa
+Razonamiento ..> Decision : produce
+Decision --> TipoDecision
+Accion ..> Decision : ejecuta
+Accion ..> Carlos : calma / guía
+Razonamiento ..> Aprendizaje : consulta
+
+' ---- Control, dificultad, partida y excepciones ----
+Juego *-- "1" Dificultad
+Dificultad --> NivelDificultad
+Nivel ..> Dificultad : aplica los 4 ejes
+Partida ..> Juego : guarda / carga
+Partida ..> ErrorPartida : lanza
+NivelSelva ..> ErrorRecurso : lanza
+RuntimeError <|-- ErrorJuego
+ErrorJuego <|-- ErrorPartida
+ErrorJuego <|-- ErrorRecurso
+
+' ---- Capa gráfica ----
+QMainWindow <|-- VentanaPrincipal
+QGraphicsScene <|-- EscenaJuego
+QObject <|-- Sonidos
+EscenaJuego <|-- EscenaMenu
+EscenaJuego <|-- EscenaIntro
+EscenaJuego <|-- EscenaNivelSelva
+EscenaJuego <|-- EscenaNivelRio
+EscenaJuego <|-- EscenaFinal
+EscenaJuego <|-- EscenaPruebaFisica
+VentanaPrincipal *-- "1" Juego
+VentanaPrincipal *-- "6" EscenaJuego
+VentanaPrincipal *-- "1" Sonidos
+VentanaPrincipal ..> Partida : usa
+VentanaPrincipal ..> ErrorPartida : atrapa
+EscenaJuego o-- Sonidos
+EscenaNivelSelva o-- "1" NivelSelva : lee estado
+EscenaNivelRio o-- "1" NivelRio : lee estado
+EscenaNivelSelva o-- Juego
+EscenaNivelRio o-- Juego
+@enduml
