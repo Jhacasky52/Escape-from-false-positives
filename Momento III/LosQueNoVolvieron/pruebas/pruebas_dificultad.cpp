@@ -20,6 +20,18 @@
 #include <QFile>
 #include <QtMath>
 #include <cstdio>
+#include "control/ErrorJuego.h"
+// Partida::cargar lanza ErrorPartida si el archivo no sirve: aqui se convierte en bool
+static bool cargarSinError(Juego &j, const QString &ruta)
+{
+    try {
+        Partida::cargar(j, ruta);
+        return true;
+    } catch (const ErrorPartida &) {
+        return false;
+    }
+}
+
 
 static int fallos = 0;
 static const double DT = 1.0 / 60.0;
@@ -246,7 +258,7 @@ int main(int argc, char *argv[])
         j2.agregarNivel(new NivelSelva());
         j2.agregarNivel(new NivelRio());
         j2.iniciar();
-        verificar(Partida::cargar(j2, ruta) && j2.getDificultad().nivel == NivelDificultad::DIFICIL,
+        verificar(cargarSinError(j2, ruta) && j2.getDificultad().nivel == NivelDificultad::DIFICIL,
                   "partida: al cargar vuelve la misma dificultad");
 
         QString vieja = carpeta.path() + "/vieja.json";
@@ -254,7 +266,7 @@ int main(int argc, char *argv[])
         v.open(QIODevice::WriteOnly);
         v.write("{\"version\": 1, \"nivel\": 0, \"animas\": {}}");
         v.close();
-        verificar(Partida::cargar(j2, vieja) && j2.getDificultad().nivel == NivelDificultad::NORMAL,
+        verificar(cargarSinError(j2, vieja) && j2.getDificultad().nivel == NivelDificultad::NORMAL,
                   "partida: una partida sin dificultad (de antes) carga en Normal");
     }
 

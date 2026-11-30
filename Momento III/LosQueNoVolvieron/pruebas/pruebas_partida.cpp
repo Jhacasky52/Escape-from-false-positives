@@ -11,6 +11,18 @@
 #include <QFile>
 #include <QtMath>
 #include <cstdio>
+#include "control/ErrorJuego.h"
+// Partida::cargar lanza ErrorPartida si el archivo no sirve: aqui se convierte en bool
+static bool cargarSinError(Juego &j, const QString &ruta)
+{
+    try {
+        Partida::cargar(j, ruta);
+        return true;
+    } catch (const ErrorPartida &) {
+        return false;
+    }
+}
+
 
 static int fallos = 0;
 
@@ -56,7 +68,7 @@ int main(int argc, char *argv[])
         Juego j2;
         armar(j2);
         j2.iniciar();
-        verificar(Partida::cargar(j2, ruta), "cargar: lee el archivo");
+        verificar(cargarSinError(j2, ruta), "cargar: lee el archivo");
         verificar(j2.getIndiceNivel() == 1, "cargar: vuelve al nivel del rio");
         verificar(j2.getEstado() == EstadoJuego::JUGANDO && j2.nivelActual()->getCarlos() != nullptr,
                   "cargar: el nivel queda listo para jugar");
@@ -74,22 +86,41 @@ int main(int argc, char *argv[])
         Juego j;
         armar(j);
         j.iniciar();
-        verificar(!Partida::cargar(j, carpeta.path() + "/no_existe.json"), "cargar: sin archivo devuelve false");
+        verificar(!cargarSinError(j, carpeta.path() + "/no_existe.json"), "cargar: sin archivo devuelve false");
 
         QString danado = carpeta.path() + "/danado.json";
         QFile f(danado);
         f.open(QIODevice::WriteOnly);
         f.write("{ esto no es json");
         f.close();
-        verificar(!Partida::cargar(j, danado), "cargar: un archivo danado devuelve false");
+        verificar(!cargarSinError(j, danado), "cargar: un archivo danado devuelve false");
 
         QString nivelMalo = carpeta.path() + "/nivel_malo.json";
         QFile g(nivelMalo);
         g.open(QIODevice::WriteOnly);
         g.write("{\"version\": 1, \"nivel\": 7, \"animas\": {}}");
         g.close();
-        verificar(!Partida::cargar(j, nivelMalo), "cargar: un nivel que no existe devuelve false");
+        verificar(!cargarSinError(j, nivelMalo), "cargar: un nivel que no existe devuelve false");
         verificar(j.getIndiceNivel() == 0, "cargar: si falla no cambia el juego");
+
+        // La excepcion lleva el motivo y se puede atrapar por la clase base ErrorJuego
+        bool atrapada = false;
+        try {
+            Partida::cargar(j, nivelMalo);
+        } catch (const ErrorJuego &e) {
+            atrapada = QString(e.what()).contains("nivel 7");
+        }
+        verificar(atrapada, "cargar: lanza ErrorPartida con el motivo (nivel 7) y se atrapa como ErrorJuego");
+
+        // Un mapa que no existe lanza ErrorRecurso
+        bool sinMapa = false;
+        try {
+            NivelSelva malo(carpeta.path() + "/no_hay_mapa.txt");
+            malo.cargar();
+        } catch (const ErrorRecurso &) {
+            sinMapa = true;
+        }
+        verificar(sinMapa, "mapa: si no existe lanza ErrorRecurso");
     }
 
     // ---------------- Nueva partida y borrar ----------------

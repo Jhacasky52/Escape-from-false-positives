@@ -31,6 +31,7 @@ qt_add_executable(LosQueNoVolvieron
     logica/control/Juego.h            logica/control/Juego.cpp
     logica/control/Dificultad.cpp
     logica/control/Partida.h          logica/control/Partida.cpp
+    logica/control/ErrorJuego.h
     logica/control/Dificultad.h       logica/control/Dificultad.cpp
     logica/niveles/Nivel.h            logica/niveles/Nivel.cpp
     logica/niveles/NivelSelva.h       logica/niveles/NivelSelva.cpp

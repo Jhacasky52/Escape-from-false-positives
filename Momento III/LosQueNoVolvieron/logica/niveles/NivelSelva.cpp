@@ -8,6 +8,7 @@
 #include "rasgos/ConocedorDelMonte.h"
 
 #include <QFile>
+#include "control/ErrorJuego.h"
 #include <QTextStream>
 #include <QStringList>
 #include <QtMath>
@@ -30,10 +31,8 @@ void NivelSelva::leerMapa()
     columnas = filas = 0;
 
     QFile archivo(rutaMapa);
-    if (!archivo.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        qWarning("No se pudo abrir el mapa %s", qPrintable(rutaMapa));
-        return;
-    }
+    if (!archivo.open(QIODevice::ReadOnly | QIODevice::Text))
+        throw ErrorRecurso(rutaMapa, "no se pudo abrir el mapa");
 
     QTextStream entrada(&archivo);
     QStringList lineasMapa;
@@ -55,8 +54,13 @@ void NivelSelva::leerMapa()
         }
     }
 
+    if (lineasMapa.isEmpty())
+        throw ErrorRecurso(rutaMapa, "el mapa esta vacio");
+    if (rutasSoldados.isEmpty())
+        throw ErrorRecurso(rutaMapa, "el mapa no tiene rutas de patrulla (RUTA)");
+
     filas = lineasMapa.size();
-    columnas = filas > 0 ? lineasMapa.first().size() : 0;
+    columnas = lineasMapa.first().size();
     celdas.resize(columnas * filas);
 
     for (int f = 0; f < filas; ++f) {
